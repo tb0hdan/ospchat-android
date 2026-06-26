@@ -249,8 +249,7 @@ class AndroidAudioCallSessionFactory
             PeerConnectionFactory.builder().createPeerConnectionFactory()
         }
 
-        override fun create(iceServers: List<IceServerConfig>): AudioCallSession =
-            AndroidAudioCallSession(factory, iceServers)
+        override fun create(iceServers: List<IceServerConfig>): AudioCallSession = AndroidAudioCallSession(factory, iceServers)
 
         fun shutdown() {
             runCatching { factory.dispose() }

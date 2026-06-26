@@ -113,6 +113,44 @@ ospchat-android/
 
 ## Current Status
 
+- 2026-06-26 — **unreleased**: **F-Droid packaging prep** (RFP
+  fdroid/rfp#3910). Reworked `ospchat-shared` consumption from the
+  GitHub Packages Maven registry — which is auth-gated even for public
+  packages and which the F-Droid scanner rejects as an "unknown maven
+  repo" (the blocking `scanner-error`) — to a build-**from-source**
+  **git submodule + Gradle composite build**. `ospchat-shared/` is a
+  submodule pinned to tag `v0.2.8`, wired in via `includeBuild` in
+  `settings.gradle.kts`; Gradle substitutes `com.ospchat:ospchat-shared`
+  with the local project and compiles it (AGP / Kotlin / KSP versions
+  already match between the two builds). Removed `mavenLocal()` and the
+  GitHub Packages `maven {}` block; no `read:packages` token anywhere.
+  `settings.gradle.kts` mirrors this project's `local.properties`
+  (`sdk.dir`) into the submodule when no `ANDROID_HOME` / `ANDROID_SDK_ROOT`
+  is set, so the included Android build finds the SDK and `./gradlew`
+  works unchanged. Also fixed the Gradle wrapper (`insecure-gradlew`): the
+  committed `gradle-wrapper.jar` was actually the 8.14.5 wrapper while
+  `gradle-wrapper.properties` declared 8.10.2 — regenerated the matching
+  official 8.10.2 wrapper jar (sha256 `2db75c40…`) and added
+  `distributionSha256Sum=31c55713…`. CI (`.github/workflows/ci.yml`) now
+  checks out submodules and dropped the GitHub Packages auth + `packages:
+  read` permission. **Verified end-to-end**: `gradle :app:assembleDebug`
+  builds `ospchat-shared` from source (`:ospchat-shared:compileDebugKotlinAndroid`,
+  `kspDebugKotlinAndroid`) and packages the APK (2m47s, configuration cache
+  on). Added **Fastlane metadata** under `fastlane/metadata/android/en-US/`
+  (title, short/full description, and four `phoneScreenshots/` captured
+  from a device running the debug build: peer discovery, a 1:1 chat with
+  read receipts, Groups, and About) so the F-Droid listing's text +
+  screenshots come from the repo instead of manual F-Droid-team edits.
+  Changed **`versionCode`** to derive from `VERSION`
+  (`major*10000 + minor*100 + patch`, e.g. 0.2.7 -> 207) instead of the
+  hardcoded `1`, so each release has a unique increasing code (F-Droid /
+  Android update requirement). Drafted the F-Droid build recipe at
+  `docs/fdroid-metadata.yml` (`submodules: true` is the key field).
+  **Remaining for F-Droid inclusion** (outside this repo): cut a `v0.2.7`
+  tag containing these changes (existing tags predate the submodule /
+  composite-build / versionCode work and would fail the F-Droid build),
+  then submit `metadata/com.ospchat.android.yml` to fdroiddata using the
+  draft recipe.
 - 2026-05-26 — **unreleased**: **Phase 5 multi-network bridging (PR 3:
   relayed call signaling).** A1→D→A2 smoke test surfaced that PR 2's
   TURN media relay alone couldn't bridge cross-network calls because
@@ -616,10 +654,11 @@ ospchat-android/
 
 ## Known Limitations
 
-- The Gradle wrapper JAR is **not** committed; the developer must run
-  `gradle wrapper --gradle-version 8.10.2` once (or open in Android Studio) to
-  generate `gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.jar`.
-  See `README.md`.
+- `ospchat-shared` is a git submodule built from source via a Gradle composite
+  build (`includeBuild`); clone with `--recurse-submodules` or run
+  `git submodule update --init`. The Gradle wrapper (`gradlew`, `gradlew.bat`,
+  `gradle/wrapper/gradle-wrapper.jar`) is committed and pinned to Gradle 8.10.2
+  with a verified `distributionSha256Sum`. See `README.md`.
 - On API 26–33 some Wi-Fi networks restrict mDNS multicast; the multicast lock
   acquired by the foreground service is the standard mitigation.
 - Discovery is single-network *on Android* — `NsdManager` chooses the

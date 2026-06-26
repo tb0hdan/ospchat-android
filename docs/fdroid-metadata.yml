@@ -1,0 +1,49 @@
+# F-Droid build recipe (DRAFT) for OSPChat — com.ospchat.android
+#
+# This file is a REFERENCE DRAFT, not active config. The authoritative recipe
+# must live in the fdroiddata repo as `metadata/com.ospchat.android.yml`,
+# submitted as a merge request:
+#   https://gitlab.com/fdroid/fdroiddata
+# (Tracked by RFP https://gitlab.com/fdroid/rfp/-/work_items/3910)
+#
+# Prerequisites for a SUCCESSFUL build — the targeted tag MUST include:
+#   * the `ospchat-shared` git submodule + Gradle composite build
+#     (so the build resolves the shared module from source, not GitHub
+#     Packages — required, or the scanner rejects the unknown maven repo);
+#   * the derived `versionCode` (each release gets a unique, increasing code).
+# None of the existing tags (v0.2.6 and earlier) have these, so the recipe
+# below targets v0.2.7, which must be cut AFTER these changes are committed.
+#
+# Notes:
+#   * `submodules: true` is essential — without it the composite build has no
+#     ospchat-shared source and fails.
+#   * F-Droid reads the app's Fastlane metadata
+#     (fastlane/metadata/android/en-US/) for the summary, description, and
+#     screenshots automatically — they are intentionally NOT duplicated here.
+#   * F-Droid signs the APK itself; the release buildType has no signing config.
+#   * versionCode 207 = major*10000 + minor*100 + patch for 0.2.7 (see
+#     app/build.gradle.kts). Confirmed from the built manifest.
+
+Categories:
+  - Internet
+License: BSD-3-Clause
+AuthorName: Bohdan Turkynevych
+WebSite: https://ospchat.com
+SourceCode: https://github.com/tb0hdan/ospchat-android
+IssueTracker: https://github.com/tb0hdan/ospchat-android/issues
+
+AutoName: OSPChat
+
+RepoType: git
+Repo: https://github.com/tb0hdan/ospchat-android.git
+
+Builds:
+  - versionName: 0.2.7
+    versionCode: 207
+    commit: v0.2.7
+    submodules: true
+    gradle:
+      - yes
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags

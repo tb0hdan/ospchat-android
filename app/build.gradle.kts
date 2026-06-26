@@ -14,6 +14,17 @@ val projectVersion: String =
         .get()
         .trim()
 
+// Derive a monotonically increasing versionCode from the semantic VERSION
+// (major.minor.patch) so every release ships a unique, increasing code —
+// required by F-Droid (and Android) to offer updates. Scheme:
+// major*10000 + minor*100 + patch, which preserves the version history's
+// ordering (e.g. 0.2.6 -> 206, 0.2.7 -> 207, 1.0.0 -> 10000). Assumes minor
+// and patch each stay below 100, which matches the project's versioning.
+val projectVersionCode: Int =
+    projectVersion.split(".").map(String::toInt).let { (major, minor, patch) ->
+        major * 10000 + minor * 100 + patch
+    }
+
 android {
     namespace = "com.ospchat.android"
     compileSdk = 35
@@ -22,7 +33,7 @@ android {
         applicationId = "com.ospchat.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = projectVersionCode
         versionName = projectVersion
         // Exposes the project version as `R.string.app_version_name` so the
         // About screen can render it without enabling BuildConfig.
@@ -77,10 +88,12 @@ base {
 dependencies {
     // Shared Kotlin Multiplatform module: DTOs, wire protocol, Room data
     // layer, identity, peer discovery, attachment + avatar stores,
-    // repositories, use cases, MessageClient + MessageServer. Resolved from
-    // the `tb0hdan/ospchat-shared` GitHub Packages Maven repo configured in
-    // settings.gradle.kts. To bump the version, edit `ospchatShared` in
-    // gradle/libs.versions.toml after the corresponding tag is released.
+    // repositories, use cases, MessageClient + MessageServer. Built from
+    // source: the `ospchat-shared/` git submodule is wired in as a Gradle
+    // composite build (`includeBuild` in settings.gradle.kts), which
+    // substitutes this `com.ospchat:ospchat-shared` coordinate with the local
+    // project. To move to a newer shared release, advance the submodule to the
+    // new tag and bump `ospchatShared` in gradle/libs.versions.toml to match.
     implementation(libs.ospchat.shared)
 
     implementation(libs.androidx.core.ktx)

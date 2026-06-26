@@ -16,18 +16,18 @@ import androidx.core.app.ServiceCompat
 import com.ospchat.android.MainActivity
 import com.ospchat.android.R
 import com.ospchat.shared.data.discovery.DiscoveryRepository
-import com.ospchat.shared.data.groups.GroupSyncer
-import com.ospchat.shared.data.identity.IdentityRepository
 import com.ospchat.shared.data.discovery.Endpoint
 import com.ospchat.shared.data.discovery.Peer
+import com.ospchat.shared.data.groups.GroupSyncer
+import com.ospchat.shared.data.identity.IdentityRepository
 import com.ospchat.shared.data.peers.GossipedPeerStore
 import com.ospchat.shared.data.peers.PeerAvatarSync
 import com.ospchat.shared.data.peers.PeerDao
 import com.ospchat.shared.data.peers.PeerRepository
 import com.ospchat.shared.data.peers.PeerRouter
 import com.ospchat.shared.data.peers.RelayBridgeRegistry
-import com.ospchat.shared.util.Base64Util
 import com.ospchat.shared.net.server.MessageServer
+import com.ospchat.shared.util.Base64Util
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -207,28 +207,30 @@ class DiscoveryForegroundService : Service() {
                     // message the gossiped peer. Skip recording until a
                     // viable route appears.
                     scope.launch {
-                        kotlinx.coroutines.flow.combine(
-                            gossipedPeerStore.peers,
-                            relayBridgeRegistry.bridges,
-                            discoveryRepository.peerSnapshot,
-                        ) { gossiped, _, _ -> gossiped }.collect { gossiped ->
-                            gossiped.values.forEach { gp ->
-                                // Defensive self-filter: never auto-record a
-                                // phantom for the local user's own UUID.
-                                if (gp.uuid == uuid) return@forEach
-                                val hasRoute = peerRouter.routeTo(gp.uuid)?.toUuid != null
-                                if (!hasRoute) return@forEach
-                                val phantom =
-                                    Peer(
-                                        uuid = gp.uuid,
-                                        nickname = gp.nickname,
-                                        candidates = listOf(Endpoint(host = "", port = 0)),
-                                        publicKey = gp.publicKey,
-                                    )
-                                runCatching { peerRepository.recordSeen(phantom) }
-                                    .onFailure { Log.w(TAG, "recordSeen(phantom ${gp.uuid}) failed", it) }
+                        kotlinx.coroutines.flow
+                            .combine(
+                                gossipedPeerStore.peers,
+                                relayBridgeRegistry.bridges,
+                                discoveryRepository.peerSnapshot,
+                            ) { gossiped, _, _ -> gossiped }
+                            .collect { gossiped ->
+                                gossiped.values.forEach { gp ->
+                                    // Defensive self-filter: never auto-record a
+                                    // phantom for the local user's own UUID.
+                                    if (gp.uuid == uuid) return@forEach
+                                    val hasRoute = peerRouter.routeTo(gp.uuid)?.toUuid != null
+                                    if (!hasRoute) return@forEach
+                                    val phantom =
+                                        Peer(
+                                            uuid = gp.uuid,
+                                            nickname = gp.nickname,
+                                            candidates = listOf(Endpoint(host = "", port = 0)),
+                                            publicKey = gp.publicKey,
+                                        )
+                                    runCatching { peerRepository.recordSeen(phantom) }
+                                        .onFailure { Log.w(TAG, "recordSeen(phantom ${gp.uuid}) failed", it) }
+                                }
                             }
-                        }
                     }
                     // Phase 4 multi-network bridging — periodic liveness
                     // probe. Android NSD holds onto stale mDNS records

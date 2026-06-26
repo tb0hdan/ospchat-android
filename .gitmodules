@@ -1,0 +1,3 @@
+[submodule "ospchat-shared"]
+	path = ospchat-shared
+	url = https://github.com/tb0hdan/ospchat-shared.git

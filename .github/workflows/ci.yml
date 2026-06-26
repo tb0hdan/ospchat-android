@@ -14,9 +14,6 @@ permissions:
   # `contents: write` is needed for the release-creation step on tag pushes;
   # the verify-only branch / PR builds don't exercise it.
   contents: write
-  # Required so the workflow's GITHUB_TOKEN can pull ospchat-shared from
-  # GitHub Packages — even public packages require an authenticated GET.
-  packages: read
 
 # Cancel previous in-flight runs for the same branch / PR so a quick succession
 # of pushes doesn't queue redundant builds.
@@ -32,6 +29,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # ospchat-shared is built from source as a git submodule + Gradle
+          # composite build, so its source must be present for `make build`.
+          submodules: recursive
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -47,9 +48,9 @@ jobs:
       - name: Install Gradle 8.10.2
         # We install Gradle manually rather than via `gradle/actions/setup-gradle`
         # because that action's "Provision Gradle" step on ubuntu-latest can
-        # collide with the runner's pre-installed `/usr/bin/gradle`. The
-        # Makefile's `make wrapper` target needs a `gradle` on PATH; this
-        # gives it exactly that, at the pinned version, with no surprises.
+        # collide with the runner's pre-installed `/usr/bin/gradle`. This gives
+        # a `gradle` on PATH at exactly the pinned version (matching the
+        # committed wrapper) with no surprises.
         run: |
           set -euo pipefail
           curl -sSLo /tmp/gradle.zip \
@@ -71,14 +72,11 @@ jobs:
 
       - name: Build debug APK
         # The Makefile defaults to `./gradlew` (`GRADLE ?= ./gradlew`); we
-        # override it to use the system Gradle installed above so CI doesn't
-        # need to materialise a wrapper jar. GHP credentials are surfaced as
-        # Gradle properties so settings.gradle.kts can authenticate the
-        # ospchat-shared registry lookup.
+        # override it to use the system Gradle installed above. ospchat-shared
+        # is built from source via the submodule + composite build, so no
+        # GitHub Packages registry auth is needed.
         env:
           GRADLE: gradle
-          ORG_GRADLE_PROJECT_gprUser: ${{ github.actor }}
-          ORG_GRADLE_PROJECT_gprToken: ${{ secrets.GITHUB_TOKEN }}
         run: make build
 
       - name: Create GitHub Release

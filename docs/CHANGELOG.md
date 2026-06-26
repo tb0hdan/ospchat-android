@@ -6,6 +6,43 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed — F-Droid packaging prep (RFP fdroid/rfp#3910)
+
+- **Build `ospchat-shared` from source instead of GitHub Packages.** The
+  shared Kotlin Multiplatform module is now a git submodule (`ospchat-shared/`,
+  pinned to tag `v0.2.8`) wired in as a Gradle composite build (`includeBuild`
+  in `settings.gradle.kts`). Gradle substitutes the `com.ospchat:ospchat-shared`
+  dependency with the local project and compiles it from source — no GitHub
+  Packages Maven registry and no `read:packages` token. Removed `mavenLocal()`
+  and the `maven.pkg.github.com` repository block, which the F-Droid scanner
+  rejected as an unknown/auth-gated Maven repo (the blocking `scanner-error`).
+- `settings.gradle.kts` mirrors `local.properties` (`sdk.dir`) into the
+  submodule when no `ANDROID_HOME` / `ANDROID_SDK_ROOT` is set, so the
+  composite (included) Android build can locate the SDK and `./gradlew` works
+  with no extra setup.
+- CI checks out submodules (`submodules: recursive`) and no longer
+  authenticates to GitHub Packages (dropped `packages: read`).
+- Added **Fastlane metadata** (`fastlane/metadata/android/en-US/`): title,
+  short/full description, and four phone screenshots (peer discovery, a 1:1
+  chat with read receipts, Groups, and About) captured from the running
+  debug build, so the F-Droid listing's text and screenshots are sourced
+  from the repo rather than edited manually by the F-Droid team.
+- **`versionCode` is now derived from `VERSION`** (`major*10000 + minor*100
+  + patch`, e.g. 0.2.7 -> 207) instead of being hardcoded to `1`, so every
+  release ships a unique, increasing code — required by F-Droid (and
+  Android) to offer updates. Confirmed from the built manifest.
+- Added a draft F-Droid build recipe at `docs/fdroid-metadata.yml` for the
+  fdroiddata merge request (the authoritative recipe lives in fdroiddata,
+  not this repo). Key field: `submodules: true`.
+
+### Fixed — Gradle wrapper integrity (`insecure-gradlew`)
+
+- The committed `gradle/wrapper/gradle-wrapper.jar` was the Gradle **8.14.5**
+  wrapper jar while `gradle-wrapper.properties` declared **8.10.2**. Replaced
+  it with the matching official 8.10.2 wrapper jar (sha256 `2db75c40…`) and
+  added `distributionSha256Sum=31c55713…` so the Gradle distribution download
+  is verified.
+
 ### Added — Phase 5 multi-network bridging — relayed call signaling (PR 3)
 
 - A1→D→A2 smoke test exposed that phase-3 TURN alone couldn't bridge

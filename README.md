@@ -126,37 +126,45 @@ The build also expects a `local.properties` pointing at your SDK root:
 sdk.dir=/path/to/Android/Sdk
 ```
 
-### One-time GitHub Packages credentials
+### Shared module (git submodule, built from source)
 
-The shared Kotlin module [`ospchat-shared`](https://github.com/tb0hdan/ospchat-shared)
-is consumed from the GitHub Packages Maven registry. Even for public
-packages GitHub requires an authenticated `GET`, so before the first
-build add a [Personal Access Token](https://github.com/settings/tokens)
-with the **`read:packages`** scope to your user-level
-`~/.gradle/gradle.properties`:
-
-```properties
-gprUser=your-github-username
-gprToken=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-```
-
-Alternatively export `GITHUB_ACTOR` and `GITHUB_TOKEN` in your shell —
-the build reads either source.
-
-### One-time Gradle wrapper
-
-The Gradle wrapper JAR is **not committed** to this repo. Generate it once
-with a system-wide Gradle 8.10.2:
+The shared Kotlin Multiplatform module
+[`ospchat-shared`](https://github.com/tb0hdan/ospchat-shared) is built **from
+source** — it is a git submodule wired in as a Gradle composite build
+(`includeBuild` in `settings.gradle.kts`), so Gradle substitutes the
+`com.ospchat:ospchat-shared` dependency with the local project and compiles
+it. **No GitHub Packages registry and no access token are required.** Clone
+with submodules, or initialise them after the fact:
 
 ```bash
-gradle wrapper --gradle-version 8.10.2
+git clone --recurse-submodules https://github.com/tb0hdan/ospchat-android.git
+# or, in an existing checkout:
+git submodule update --init
 ```
 
-(Or just open the project in a recent Android Studio — Sync creates the
-wrapper for you.) After that, the usual `./gradlew …` commands work.
+The submodule is pinned to a release tag of `ospchat-shared`. To move to a
+newer shared release, advance the submodule and keep the `ospchatShared`
+coordinate in `gradle/libs.versions.toml` aligned:
 
-CI bypasses the wrapper entirely by setting `GRADLE=gradle` against a
-manually-installed Gradle on the runner.
+```bash
+git -C ospchat-shared fetch --tags
+git -C ospchat-shared checkout vX.Y.Z
+git add ospchat-shared gradle/libs.versions.toml
+```
+
+The composite build is a separate Gradle build, so its Android Gradle Plugin
+needs to find the SDK too. `settings.gradle.kts` mirrors this project's
+`local.properties` (`sdk.dir`) into the submodule when no `ANDROID_HOME` /
+`ANDROID_SDK_ROOT` is set, so `./gradlew` works without extra setup.
+
+### Gradle wrapper
+
+The Gradle wrapper is committed (`gradlew`, `gradlew.bat`, and
+`gradle/wrapper/gradle-wrapper.jar`, pinned to Gradle 8.10.2 with a verified
+`distributionSha256Sum` in `gradle-wrapper.properties`), so `./gradlew …`
+works immediately after clone.
+
+CI installs the same Gradle 8.10.2 manually and sets `GRADLE=gradle`.
 
 ## Build
 

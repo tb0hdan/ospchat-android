@@ -15,37 +15,42 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // Local development: an unpublished `ospchat-shared` SNAPSHOT or
-        // staging version produced by `make publish-local` over in
-        // ../ospchat-shared is picked up here. Listed first so it's
-        // available for dev cycles; published releases on GitHub Packages
-        // still win because Gradle picks the highest matching version
-        // across all configured repos.
-        mavenLocal()
         google()
         mavenCentral()
-        // ospchat-shared is consumed from GitHub Packages. Even public
-        // packages require auth: set `gprUser` + `gprToken` in
-        // ~/.gradle/gradle.properties (token = a PAT with `read:packages`),
-        // or export GITHUB_ACTOR + GITHUB_TOKEN. Mirrors the publishing
-        // block in ../ospchat-shared/build.gradle.kts.
-        maven {
-            name = "GitHubPackagesOspChatShared"
-            url = uri("https://maven.pkg.github.com/tb0hdan/ospchat-shared")
-            credentials {
-                username =
-                    (settings.providers.gradleProperty("gprUser").orNull)
-                        ?: System.getenv("GITHUB_ACTOR")
-                password =
-                    (settings.providers.gradleProperty("gprToken").orNull)
-                        ?: System.getenv("GITHUB_TOKEN")
-            }
-            content {
-                includeGroup("com.ospchat")
-            }
-        }
     }
 }
 
 rootProject.name = "OSPChat"
 include(":app")
+
+// `ospchat-shared` is built from source via a Gradle composite build. The
+// `ospchat-shared/` git submodule (pinned to a release tag) is wired in with
+// includeBuild, so Gradle transparently substitutes the
+// `com.ospchat:ospchat-shared` dependency declared in app/build.gradle.kts
+// with the local project and compiles it from source. This keeps the whole
+// app reproducible from source — no GitHub Packages / mavenLocal binary
+// fetch and no `read:packages` auth token — which is also what F-Droid
+// requires to build (the prior `maven.pkg.github.com` repo was an
+// unknown/auth-gated Maven repo that the F-Droid scanner rejects).
+//
+// After cloning, run `git submodule update --init` (or clone with
+// `--recurse-submodules`) so the source is present. To move to a newer
+// shared release, advance the submodule to the new tag:
+//   git -C ospchat-shared fetch --tags && git -C ospchat-shared checkout vX.Y.Z
+// and keep the `ospchatShared` coordinate in gradle/libs.versions.toml in sync.
+//
+// The composite build is a separate Gradle build, so the Android Gradle Plugin
+// inside ospchat-shared resolves the SDK location independently — from
+// ANDROID_HOME / ANDROID_SDK_ROOT, or its own local.properties. CI and F-Droid
+// set ANDROID_HOME, but a plain local checkout that only has `sdk.dir` in this
+// project's local.properties would leave the included build unable to find the
+// SDK. Mirror it across so `./gradlew` works without an env var. (`local.properties`
+// is git-ignored in ospchat-shared, so this never dirties the submodule.)
+val sdkEnv = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
+val rootLocalProps = file("local.properties")
+val sharedLocalProps = file("ospchat-shared/local.properties")
+if (sdkEnv == null && rootLocalProps.exists() && !sharedLocalProps.exists()) {
+    sharedLocalProps.writeText(rootLocalProps.readText())
+}
+
+includeBuild("ospchat-shared")

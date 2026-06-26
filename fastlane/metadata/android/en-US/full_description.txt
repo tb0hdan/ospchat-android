@@ -1,0 +1,20 @@
+OSPChat is an open-source, serverless chat for your local network. Devices on the same Wi-Fi discover each other automatically over mDNS / DNS-SD - there is no central server, no account, and no Internet connection required. Every device runs a small embedded HTTP server and talks to its neighbours directly, peer-to-peer.
+
+Features:
+
+* Automatic LAN peer discovery (mDNS / DNS-SD) - zero configuration
+* One-to-one text chat with delivery and read receipts (Sending, Delivered, Read)
+* Image attachments - send from the gallery or take a photo
+* Emoji picker and message reactions
+* Group chats and broadcast channels
+* One-to-one voice calls between peers
+* Persistent identity - peers are remembered by a stable ID across IP changes
+* Custom avatars and nicknames
+* Seed Mode - turn a phone into an offline bootstrap node that serves the app installers to nearby devices
+* No central server, no account, no Internet dependency
+
+Trust model: peers must be visible on your local network, and a message sender is matched against the address it advertises. There is no transport encryption yet, so use OSPChat on networks you trust (home Wi-Fi, not public hotspots).
+
+OSPChat is free software released under the BSD 3-Clause license.
+
+Project home: https://ospchat.com

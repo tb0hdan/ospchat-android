@@ -50,6 +50,7 @@ import com.ospchat.shared.media.AudioCallSessionFactory
 import com.ospchat.shared.net.client.MessageClient
 import com.ospchat.shared.net.server.MessageServer
 import com.ospchat.shared.notifications.ActiveChatTracker
+import com.ospchat.shared.turn.OspChatTurnServer
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -203,9 +204,11 @@ object SharedModule {
 
     // ---- Phase 4 multi-network bridging -------------------------------------
 
-    @Provides @Singleton fun provideGossipedPeerStore(): GossipedPeerStore = GossipedPeerStore()
+    @Provides @Singleton
+    fun provideGossipedPeerStore(): GossipedPeerStore = GossipedPeerStore()
 
-    @Provides @Singleton fun provideRelayBridgeRegistry(): RelayBridgeRegistry = RelayBridgeRegistry()
+    @Provides @Singleton
+    fun provideRelayBridgeRegistry(): RelayBridgeRegistry = RelayBridgeRegistry()
 
     // ---- Phase 3 multi-network bridging -------------------------------------
     //
@@ -214,8 +217,8 @@ object SharedModule {
     // flag — one toggle gates both message-relay forwarding and voice TURN).
     // PR 2 wires the TurnCredentialService surface into /v1/call/relay-cred.
 
-    @Provides @Singleton fun provideOspChatTurnServer(): com.ospchat.shared.turn.OspChatTurnServer =
-        com.ospchat.shared.turn.OspChatTurnServer()
+    @Provides @Singleton
+    fun provideOspChatTurnServer(): OspChatTurnServer = OspChatTurnServer()
 
     @Provides
     @Singleton
@@ -463,7 +466,7 @@ object SharedModule {
         client: MessageClient,
         gossipedPeerStore: GossipedPeerStore,
         peerDao: PeerDao,
-        turnServer: com.ospchat.shared.turn.OspChatTurnServer,
+        turnServer: OspChatTurnServer,
     ): MessageServer =
         MessageServer(
             discoveryRepository = discoveryRepository,

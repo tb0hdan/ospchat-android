@@ -1,0 +1,1 @@
+Serverless peer-to-peer LAN chat - no server, no account, no Internet.
