@@ -10,12 +10,22 @@ semantic versioning.
 
 - **Build `ospchat-shared` from source instead of GitHub Packages.** The
   shared Kotlin Multiplatform module is now a git submodule (`ospchat-shared/`,
-  pinned to tag `v0.2.8`) wired in as a Gradle composite build (`includeBuild`
+  pinned to tag `v0.2.9`) wired in as a Gradle composite build (`includeBuild`
   in `settings.gradle.kts`). Gradle substitutes the `com.ospchat:ospchat-shared`
   dependency with the local project and compiles it from source — no GitHub
   Packages Maven registry and no `read:packages` token. Removed `mavenLocal()`
   and the `maven.pkg.github.com` repository block, which the F-Droid scanner
   rejected as an unknown/auth-gated Maven repo (the blocking `scanner-error`).
+- **Bumped `ospchat-shared` `v0.2.8` → `v0.2.9` to also drop the publish-side
+  GitHub Packages block.** The change above removed the *dependency* on GitHub
+  Packages; shared `v0.2.9` additionally removes the `maven-publish`
+  `maven { url = "https://maven.pkg.github.com/…" }` *publish target* from
+  `ospchat-shared/build.gradle.kts`. The F-Droid scanner regex-scans every
+  `.gradle.kts` in the checkout and cannot distinguish a publish target from a
+  dependency repo, so that block tripped the same unknown-maven-repo
+  scanner-error even though the composite app build never used it. Shared now
+  publishes only via `publishToMavenLocal` (desktop dev); `ospchatShared`
+  coordinate bumped to `0.2.9` and the submodule advanced to the `v0.2.9` commit.
 - `settings.gradle.kts` mirrors `local.properties` (`sdk.dir`) into the
   submodule when no `ANDROID_HOME` / `ANDROID_SDK_ROOT` is set, so the
   composite (included) Android build can locate the SDK and `./gradlew` works

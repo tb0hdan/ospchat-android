@@ -113,6 +113,24 @@ ospchat-android/
 
 ## Current Status
 
+- 2026-06-27 — **unreleased**: **Dropped the publish-side GitHub Packages
+  block from `ospchat-shared` (F-Droid scanner-error follow-up).** The
+  2026-06-26 prep removed the GitHub Packages *dependency* repo from the app,
+  but the F-Droid scanner still failed with
+  `unknown maven repo 'https://maven.pkg.github.com/$ghRepo'` against
+  `ospchat-shared/build.gradle.kts` — the `maven-publish` *publish target* in
+  the shared module. The scanner regex-scans every `.gradle.kts` in the
+  checkout and can't tell a publish target from a dependency repo, so the block
+  tripped the error even though the composite app build never uses it. Fixed in
+  `ospchat-shared` by removing the remote `maven { … maven.pkg.github.com … }`
+  repository (and the `gradle publish` step + `packages: write` permission from
+  the shared release workflow); shared now publishes only via
+  `publishToMavenLocal` (desktop dev) and source/composite build (android).
+  Released as shared **`v0.2.9`**; advanced the `ospchat-shared/` submodule
+  `v0.2.8` → `v0.2.9` and bumped `ospchatShared` in
+  `gradle/libs.versions.toml` to `0.2.9`. **Remaining:** push the shared
+  `v0.2.9` commit + tag to GitHub so the submodule pin resolves for fresh
+  clones / CI / the F-Droid build.
 - 2026-06-26 — **unreleased**: **F-Droid packaging prep** (RFP
   fdroid/rfp#3910). Reworked `ospchat-shared` consumption from the
   GitHub Packages Maven registry — which is auth-gated even for public
